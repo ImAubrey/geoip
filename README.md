@@ -35,6 +35,29 @@ This project releases various formats of GeoIP files automatically every Thursda
 
 `geoip:tencent` 使用同一 IPinfo Lite ASN 数据，收录 [腾讯国内／全球网络与腾讯云](https://www.peeringdb.com/org/8332)（`AS45090`、`AS132203`、`AS132591`）、[腾讯云北京](https://rdap.apnic.net/autnum/133478)（`AS133478`）、[腾讯泰国](https://rdap.apnic.net/autnum/137876)（`AS137876`）和 [EdgeOne／ACE CDN](https://www.peeringdb.com/asn/139341)（`AS139341`）。该分类也会覆盖腾讯云客户的服务器流量，不能直接等同于微信或 QQ；可从上述 fork 的 Releases 获取 `geoip.dat`，或查看 [独立 tencent 数据](https://github.com/ImAubrey/geoip/blob/release/text/tencent.txt)。
 
+### 中国大陆运营商与云厂商类别
+
+- `geoip:cn-ct`（中国电信）、`geoip:cn-cu`（中国联通）、`geoip:cn-cm`（中国移动）：直接使用 [@gaoyifan/china-operator-ip](https://github.com/gaoyifan/china-operator-ip/tree/ip-lists) 的 `chinanet`、`unicom`、`cmcc` 列表（IPv4／IPv6）。这些列表按 BGP 路由的起源 ASN 划分运营商。
+- `geoip:cn-aliyun`（阿里云）、`geoip:cn-tencentcloud`（腾讯云）、`geoip:cn-huaweicloud`（华为云）、`geoip:cn-jdcloud`（京东云）：各云厂商在中国大陆使用的 IPv4／IPv6 地址。
+
+云厂商类别的生成方式：先把下面两部分合在一起，再只保留 IPinfo Lite 把网段定位在中国大陆（`country_code` 为 `CN`）的部分。
+
+1. 云厂商自己的 ASN 宣告的网段，每周随 IPinfo Lite 数据自动更新：
+   - 阿里云：`AS37963`、`AS45102`、`AS24429`（阿里 CDN）、`AS134963`、`AS203513`
+   - 腾讯云：`AS45090`、`AS132203`、`AS132591`、`AS133478`、`AS137876`、`AS139341`（与 `geoip:tencent` 相同）
+   - 华为云：`AS55990`、`AS136907`、`AS141180`、`AS151610`
+   - 京东云：`AS131486`、`AS137753`
+2. APNIC／CNNIC 登记给云厂商的地址块，保存在 [`custom/cn-cloud/`](custom/cn-cloud)。京东云的大部分地址和华为云的一部分地址由中国电信、中国联通的 ASN 宣告，只看 ASN 会漏掉。这些文件由 `scripts/build_cn_cloud_registry.py` 从 APNIC whois 数据生成。登记信息变化很慢，所以构建时不重新下载，需要更新时手动运行一次再提交。
+
+使用时请注意：
+
+- 收录按 ASN 和登记信息判断，同一网络里云厂商自己的业务（例如淘宝、微信）和云上客户的服务器都会命中，不能等同于某一款产品。
+- 香港、新加坡等境外区域不属于这些类别，它们在 `hk`、`sg` 等地区类别中。
+- 由运营商 ASN 宣告的云地址会同时属于 `cn-ct`／`cn-cu`／`cn-cm`。如果希望云厂商规则优先，请把云厂商类别写在运营商类别之前。
+- 已登记但当前没有宣告的地址块也会收录，厂商以后启用时可以直接命中。
+
+独立数据见 release 分支，例如 [cn-aliyun](https://github.com/ImAubrey/geoip/blob/release/text/cn-aliyun.txt)、[cn-tencentcloud](https://github.com/ImAubrey/geoip/blob/release/text/cn-tencentcloud.txt)、[cn-huaweicloud](https://github.com/ImAubrey/geoip/blob/release/text/cn-huaweicloud.txt)、[cn-jdcloud](https://github.com/ImAubrey/geoip/blob/release/text/cn-jdcloud.txt)。
+
 `geoip:amazon-ec2` 根据 [AWS 官方 IP 地址范围](https://ip-ranges.amazonaws.com/ip-ranges.json)动态收录标记为 `EC2` 的 IPv4／IPv6 网段。`geoip:tencent-voov` 收录[腾讯会议会议室连接器企业防火墙配置](https://meeting.tencent.com/support/topic/172)公布的 IP 网段。
 
 `geoip:anycast` 使用 [LACeS Anycast Census](https://github.com/ut-dacs/Anycast-Census) 每日更新的 IPv4／IPv6 测量数据，采用项目作者推荐的高置信度条件（任一 Anycast-based 探测位置数大于 3，或任一 latency-based 探测位置数大于 1），并排除标记为部分 Anycast 的 IPv4 网段。收录的地址会从所有两位 ISO 国家／地区代码类别中移除，但仍可同时属于 `cloudflare`、`google` 等服务类别。

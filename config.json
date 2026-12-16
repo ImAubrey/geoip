@@ -104,6 +104,45 @@
       }
     },
     {
+      "type": "ipinfoASNMMDB",
+      "action": "add",
+      "args": {
+        "uri": "./ipinfo/ipinfo_lite.mmdb",
+        "onlyCountries": ["CN"],
+        "wantedList": {
+          "cn-aliyun": [
+            "AS37963",
+            "AS45102",
+            "AS24429",
+            "AS134963",
+            "AS203513",
+            "./custom/cn-cloud/aliyun.txt"
+          ],
+          "cn-tencentcloud": [
+            "AS45090",
+            "AS132203",
+            "AS132591",
+            "AS133478",
+            "AS137876",
+            "AS139341",
+            "./custom/cn-cloud/tencentcloud.txt"
+          ],
+          "cn-huaweicloud": [
+            "AS55990",
+            "AS136907",
+            "AS141180",
+            "AS151610",
+            "./custom/cn-cloud/huaweicloud.txt"
+          ],
+          "cn-jdcloud": [
+            "AS131486",
+            "AS137753",
+            "./custom/cn-cloud/jdcloud.txt"
+          ]
+        }
+      }
+    },
+    {
       "type": "text",
       "action": "add",
       "args": {

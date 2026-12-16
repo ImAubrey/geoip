@@ -282,8 +282,30 @@
 - **action**：（必须）操作类型，值为 `add`（添加 IP 地址）或 `remove`（移除 IP 地址）
 - **args**：（必须）
   - **uri**：（可选）IPInfo Lite 或 ASN MMDB 格式文件路径，可为本地文件路径或远程 `http`、`https` 文件 URL。
-  - **wantedList**：（必须，对象，键为字符串类别名，值为 ASN 字符串数组）指定类别名及其包含的 ASN。
+  - **wantedList**：（必须，对象，键为字符串类别名，值为字符串数组）指定类别名及其包含的网络。数组中的每一项可以是：
+    - ASN，例如 `AS13335`：收录该 ASN 宣告的网段。
+    - `RIR:国家代码`，例如 `APNIC:JP`：收录该 RIR 登记在该国家的所有 ASN。
+    - `http`、`https` URL：内容为 ASN 或 CIDR 列表（JSON 字符串数组或每行一项）。
+    - CIDR 或单个 IP，例如 `114.67.64.0/18`：收录数据库中落在该网段内的地址，不论由哪个 ASN 宣告，也包括没有 ASN 的地址。数据库中的网段比它大时，只取重叠的部分。
+    - 以 `./`、`../` 或 `/` 开头的本地文件：每行一个 ASN 或 CIDR，`#` 之后为注释。
+  - **onlyCountries**：（可选，数组）只保留 IPInfo `country_code` 在数组中的网段，例如 `["CN"]`。对整个输入的所有类别生效。
   - **onlyIPType**：（可选）只处理的 IP 地址类型，值为 `ipv4` 或 `ipv6`。
+
+```jsonc
+{
+  "type": "ipinfoASNMMDB",
+  "action": "add",
+  "args": {
+    "onlyCountries": ["CN"],                           // 只保留定位在中国大陆的网段
+    "wantedList": {
+      "cn-jdcloud": [
+        "AS131486",                                    // 京东自己的 ASN
+        "./custom/cn-cloud/jdcloud.txt"                // 登记给京东、但由运营商宣告的地址块
+      ]
+    }
+  }
+}
+```
 
 ```jsonc
 // 默认使用文件：
