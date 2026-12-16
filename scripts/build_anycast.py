@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 
 import argparse
-import io
 import ipaddress
 import urllib.request
 from pathlib import Path
 
+import pyarrow
 import pyarrow.parquet as parquet
 
 
@@ -19,26 +19,47 @@ DEFAULT_IPV6_URL = (
 )
 
 
-def read_parquet(source: str, columns: list[str]):
+def fetch(source: str) -> str | bytes:
+    """Download a URL into memory; leave a local path as it is."""
     if source.startswith(("http://", "https://")):
         request = urllib.request.Request(
             source, headers={"User-Agent": "ImAubrey/geoip anycast builder"}
         )
         with urllib.request.urlopen(request, timeout=120) as response:
-            data = response.read()
-        return parquet.read_table(io.BytesIO(data), columns=columns)
-    return parquet.read_table(source, columns=columns)
+            return response.read()
+    return source
+
+
+def opened(source: str | bytes):
+    return pyarrow.BufferReader(source) if isinstance(source, bytes) else source
+
+
+def threshold_columns(source: str | bytes, version: int) -> tuple[list[str], list[str]]:
+    """Return the AB and GCD columns to read.
+
+    Since mid-November 2026 the census publishes one `AB` and one `GCD` column holding
+    the highest value over all probe protocols. Older files had one column
+    per protocol (`AB_ICMPv4`, `GCD_TCPv4`, ...); reading their maximum gives
+    the same filter.
+    """
+    names = set(parquet.read_schema(opened(source)).names)
+    if {"AB", "GCD"} <= names:
+        return ["AB"], ["GCD"]
+    suffix = f"v{version}"
+    return (
+        [f"AB_ICMP{suffix}", f"AB_TCP{suffix}", f"AB_DNS{suffix}"],
+        [f"GCD_ICMP{suffix}", f"GCD_TCP{suffix}"],
+    )
 
 
 def filtered_prefixes(source: str, version: int) -> list[ipaddress._BaseNetwork]:
-    suffix = f"v{version}"
-    ab_columns = [f"AB_ICMP{suffix}", f"AB_TCP{suffix}", f"AB_DNS{suffix}"]
-    gcd_columns = [f"GCD_ICMP{suffix}", f"GCD_TCP{suffix}"]
+    source = fetch(source)
+    ab_columns, gcd_columns = threshold_columns(source, version)
     columns = ["prefix", *ab_columns, *gcd_columns]
     if version == 4:
         columns.append("partial")
 
-    values = read_parquet(source, columns).to_pydict()
+    values = parquet.read_table(opened(source), columns=columns).to_pydict()
     prefixes: set[ipaddress._BaseNetwork] = set()
     for index, raw_prefix in enumerate(values["prefix"]):
         max_ab = max(values[column][index] or 0 for column in ab_columns)
