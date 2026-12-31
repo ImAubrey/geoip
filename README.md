@@ -67,17 +67,26 @@ This project releases various formats of GeoIP files automatically every Thursda
 
 ### 不受欢迎的 IP
 
-`geoip:unwelcome-ip` 收录网页跟踪和广告后台直接使用的服务器 IP。这类后台不走域名，按域名拦截的规则碰不到它们。规则里只引用总分类即可，需要分开处理时用次分类：
+`geoip:unwelcome-ip` 收录网页跟踪、广告、HTTPDNS 和恶意软件使用的服务器 IP。这类服务器常被程序直接按 IP 连接，按域名拦截的规则碰不到它们。规则里只引用总分类即可，需要分开处理时用次分类：
 
 | 分类 | 内容 |
 | --- | --- |
 | `geoip:unwelcome-ip` | 下面各项的合集 |
 | `geoip:unwelcome-ip-tracker` | 访客行为统计的上报服务器 |
 | `geoip:unwelcome-ip-ads` | 广告投放接口服务器 |
+| `geoip:unwelcome-ip-httpdns` | App 绕过系统 DNS 时使用的 HTTPDNS 服务器 |
+| `geoip:unwelcome-ip-malware` | 恶意软件、钓鱼和恶意广告服务器 |
 
-列表来自一组中文成人内容站点共用的后台。站点把服务器列表加密后写在网页里，解密密钥在同一页面加载的脚本中。[`scripts/build_unwelcome_ip.py`](scripts/build_unwelcome_ip.py) 下载 [`sources.txt`](custom/unwelcome-ip/sources.txt) 中的页面并解出列表，固定入口不足两个可用时改用 urlscan 的公开记录寻找其他站点。[工作流](.github/workflows/unwelcome-ip.yml)每 6 小时运行一次，列表有变化才提交，并启动一次完整构建。
+`tracker` 和 `ads` 来自一组中文成人内容站点共用的后台。站点把服务器列表加密后写在网页里，解密密钥在同一页面加载的脚本中。[`scripts/build_unwelcome_ip.py`](scripts/build_unwelcome_ip.py) 下载 [`sources.txt`](custom/unwelcome-ip/sources.txt) 中的页面并解出列表，固定入口不足两个可用时改用 urlscan 的公开记录寻找其他站点。[工作流](.github/workflows/unwelcome-ip.yml)每 6 小时运行一次，列表有变化才提交，并启动一次完整构建。
 
 地址要同时满足两个条件才会收录：至少两个站点都列出它，并且它在 Amazon 公布的 EC2 网段内。读取失败、出现网段外的地址或数量异常时，任务报错并保留上一次的列表。后台停用的地址会标上停用日期，再保留 30 天，因为已经打开的旧页面还会连接它们。
+
+`httpdns` 和 `malware` 来自公开列表，由 [`scripts/build_unwelcome_feeds.py`](scripts/build_unwelcome_feeds.py) 生成，[工作流](.github/workflows/unwelcome-ip-feeds.yml)每天运行一次：
+
+- `httpdns`：[VirgilClyne/GetSomeFries](https://github.com/VirgilClyne/GetSomeFries)（GPL-3.0），加上手工清单 [`httpdns-fixed.txt`](custom/unwelcome-ip/httpdns-fixed.txt)，其中包含已归档的 [blackmatrix7/ios_rule_script](https://github.com/blackmatrix7/ios_rule_script)（GPL-2.0）的 BlockHttpDNS 列表。
+- `malware`：[HaGeZi 威胁情报 IP 列表](https://gitlab.com/hagezi/mirror)（GPL-3.0），加上 [AdGuard 过滤规则](https://github.com/AdguardTeam/AdguardFilters)（GPL-3.0）中直接拦截整个 IP 的规则。
+
+公开列表里的地址如果属于 CDN、Anycast、公共 DNS 或 Tor，会被去掉，以免连带拦截共用该 IP 的其他网站。任何一个来源读取失败或数量异常时，任务报错并保留上一次的列表。
 
 这些分类不写入 `Country*.mmdb`，对应 IP 的国家识别结果不变。
 

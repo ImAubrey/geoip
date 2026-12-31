@@ -263,6 +263,38 @@
       }
     },
     {
+      "type": "text",
+      "action": "add",
+      "args": {
+        "name": "unwelcome-ip-httpdns",
+        "uri": "./custom/unwelcome-ip/httpdns.txt"
+      }
+    },
+    {
+      "type": "text",
+      "action": "add",
+      "args": {
+        "name": "unwelcome-ip",
+        "uri": "./custom/unwelcome-ip/httpdns.txt"
+      }
+    },
+    {
+      "type": "text",
+      "action": "add",
+      "args": {
+        "name": "unwelcome-ip-malware",
+        "uri": "./custom/unwelcome-ip/malware.txt"
+      }
+    },
+    {
+      "type": "text",
+      "action": "add",
+      "args": {
+        "name": "unwelcome-ip",
+        "uri": "./custom/unwelcome-ip/malware.txt"
+      }
+    },
+    {
       "type": "json",
       "action": "add",
       "args": {
@@ -625,6 +657,8 @@
         "excludedList": [
           "unwelcome-ip",
           "unwelcome-ip-ads",
+          "unwelcome-ip-httpdns",
+          "unwelcome-ip-malware",
           "unwelcome-ip-tracker"
         ],
         "overwriteList": [
@@ -659,6 +693,8 @@
         "excludedList": [
           "unwelcome-ip",
           "unwelcome-ip-ads",
+          "unwelcome-ip-httpdns",
+          "unwelcome-ip-malware",
           "unwelcome-ip-tracker"
         ],
         "overwriteList": [
@@ -713,6 +749,8 @@
           "tor",
           "unwelcome-ip",
           "unwelcome-ip-ads",
+          "unwelcome-ip-httpdns",
+          "unwelcome-ip-malware",
           "unwelcome-ip-tracker"
         ]
       }
