@@ -1,4 +1,5 @@
 import base64
+import datetime
 import ipaddress
 import json
 import tempfile
@@ -101,12 +102,33 @@ class MainTest(unittest.TestCase):
                 self.run_main(name, [[], []])
             self.assertEqual(path.read_text(), "198.51.100.7\n")
 
-    def test_success_replaces_retired_addresses(self):
+    def test_success_keeps_an_address_that_left_with_its_date(self):
         with tempfile.TemporaryDirectory() as name:
             path = Path(name) / "tracker.txt"
-            path.write_text("198.51.100.7\n")
-            self.run_main(name, [[found(["198.51.100.8"])] * 2])
-            self.assertEqual(path.read_text(), "198.51.100.8\n")
+            path.write_text("198.51.100.7\n", encoding="utf-8")
+            results = [found(["198.51.100.8"])] * 2
+            self.run_main(name, [results])
+            today = datetime.datetime.now(datetime.timezone.utc).date()
+            expected = f"198.51.100.8\n198.51.100.7 # retired {today}\n"
+            self.assertEqual(path.read_text(encoding="utf-8"), expected)
+            self.run_main(name, [results])
+            self.assertEqual(path.read_text(encoding="utf-8"), expected)
+
+
+class RenderTest(unittest.TestCase):
+    def test_retired_addresses_expire_or_return(self):
+        today = datetime.date(2026, 12, 31)
+        retired = {
+            "198.51.100.1": datetime.date(2026, 12, 2),
+            "198.51.100.2": datetime.date(2026, 12, 1),
+            "198.51.100.3": datetime.date(2026, 12, 20),
+        }
+        saved = [*retired, "198.51.100.9"]
+        current = [ipaddress.ip_address("198.51.100.3"), ipaddress.ip_address("198.51.100.9")]
+        self.assertEqual(
+            build.render(current, saved, retired, today),
+            "198.51.100.3\n198.51.100.9\n198.51.100.1 # retired 2026-12-02\n",
+        )
 
 
 if __name__ == "__main__":

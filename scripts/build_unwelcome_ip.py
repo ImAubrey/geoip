@@ -8,12 +8,16 @@ the key, so a plain page download is enough to read the current addresses.
 The page content is not under our control. An address is accepted only if at
 least two sites list it and it belongs to a published Amazon EC2 range. On any
 failure the saved files stay as they are and the script exits with an error.
+
+An address that leaves the list stays blocked for RETIRED_DAYS, because pages
+that are still open keep using it. Its line carries the date it left.
 """
 
 import argparse
 import base64
 import collections
 import concurrent.futures
+import datetime
 import ipaddress
 import json
 import re
@@ -37,10 +41,12 @@ PAGE_USER_AGENT = (
 MAX_BYTES = 4 * 1024 * 1024
 MIN_SITES = 2
 MAX_ADDRESSES = 64
+RETIRED_DAYS = 30
 # Output file name -> field in the decrypted configuration.
 CATEGORIES = {"tracker": "domainList", "ads": "adDomainList"}
 
 CIPHERTEXT = re.compile(r"encryptedData[\"']?\s*:\s*[\"']([A-Za-z0-9+/=\\_-]{200,})[\"']")
+RETIRED = re.compile(r"(\S+)\s+# retired (\d{4}-\d\d-\d\d)")
 SDK_SCRIPT = re.compile(r"<script[^>]+src=[\"']([^\"']*web-sdk[^\"']*\.js[^\"']*)[\"']", re.I)
 SDK_KEY = re.compile(r"GcmKeyBase64\s*=\s*[\"']([A-Za-z0-9+/_-]{43}=?)[\"']")
 
@@ -172,6 +178,26 @@ def read_lines(path: Path) -> list[str]:
     return [line for line in lines if line]
 
 
+def read_retired(path: Path) -> dict:
+    """Return the retired addresses of a saved list with the date each one left."""
+    if not path.exists():
+        return {}
+    matches = map(RETIRED.fullmatch, path.read_text(encoding="utf-8").splitlines())
+    return {match[1]: datetime.date.fromisoformat(match[2]) for match in matches if match}
+
+
+def render(current, saved, retired, today) -> str:
+    """List the current addresses, then the recently retired ones with their dates."""
+    current = {str(address) for address in current}
+    left = {address: retired.get(address, today) for address in saved if address not in current}
+    left = {a: day for a, day in left.items() if (today - day).days < RETIRED_DAYS}
+    key = ipaddress.ip_address
+    order = lambda addresses: sorted(addresses, key=lambda a: (key(a).version, key(a)))
+    return "".join(f"{address}\n" for address in order(current)) + "".join(
+        f"{address} # retired {left[address]}\n" for address in order(left)
+    )
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Refresh the unwelcome-ip address lists.")
     parser.add_argument("--directory", default="custom/unwelcome-ip")
@@ -180,18 +206,25 @@ def main() -> None:
 
     results = read_sites(read_lines(directory / "sources.txt"))
     if len(results) < MIN_SITES:
-        known = read_lines(directory / "tracker.txt")
+        retired = read_retired(directory / "tracker.txt")
+        known = [a for a in read_lines(directory / "tracker.txt") if a not in retired]
         print("too few fixed sites answered, asking urlscan for current ones")
         results += read_sites(discover(known))
 
     selected = select(results, load_ec2_networks(fetch(AWS_RANGES, API_USER_AGENT)[1]))
+    today = datetime.datetime.now(datetime.timezone.utc).date()
     for name, addresses in selected.items():
         path = directory / f"{name}.txt"
-        before, after = set(read_lines(path)), [str(address) for address in addresses]
-        added, removed = sorted(set(after) - before), sorted(before - set(after))
-        if added or removed:
-            path.write_text("".join(f"{address}\n" for address in after), encoding="utf-8")
-        print(f"{name}: {len(after)} addresses, added {added or 'none'}, removed {removed or 'none'}")
+        saved, retired = read_lines(path), read_retired(path)
+        text = render(addresses, saved, retired, today)
+        if not path.exists() or text != path.read_text(encoding="utf-8"):
+            path.write_text(text, encoding="utf-8")
+        listed, before = {str(a) for a in addresses}, set(saved) - set(retired)
+        kept = sorted(read_retired(path))
+        print(
+            f"{name}: {len(listed)} addresses, added {sorted(listed - before) or 'none'}, "
+            f"left {sorted(before - listed) or 'none'}, still blocked {kept or 'none'}"
+        )
 
 
 if __name__ == "__main__":

@@ -77,9 +77,11 @@ This project releases various formats of GeoIP files automatically every Thursda
 
 列表来自一组中文成人内容站点共用的后台。站点把服务器列表加密后写在网页里，解密密钥在同一页面加载的脚本中。[`scripts/build_unwelcome_ip.py`](scripts/build_unwelcome_ip.py) 下载 [`sources.txt`](custom/unwelcome-ip/sources.txt) 中的页面并解出列表，固定入口不足两个可用时改用 urlscan 的公开记录寻找其他站点。[工作流](.github/workflows/unwelcome-ip.yml)每 6 小时运行一次，列表有变化才提交，并启动一次完整构建。
 
-地址要同时满足两个条件才会收录：至少两个站点都列出它，并且它在 Amazon 公布的 EC2 网段内。读取失败、出现网段外的地址或数量异常时，任务报错并保留上一次的列表。后台停用的地址会在下一次更新时移除。
+地址要同时满足两个条件才会收录：至少两个站点都列出它，并且它在 Amazon 公布的 EC2 网段内。读取失败、出现网段外的地址或数量异常时，任务报错并保留上一次的列表。后台停用的地址会标上停用日期，再保留 30 天，因为已经打开的旧页面还会连接它们。
 
 这些分类不写入 `Country*.mmdb`，对应 IP 的国家识别结果不变。
+
+同一类后台中使用域名的部分见 [ImAubrey/v2ray-rules-dat](https://github.com/ImAubrey/v2ray-rules-dat) 的 `geosite:unwelcome-domain`。
 
 只需要这一类数据时，可以单独下载 [unwelcome-ip.dat](https://raw.githubusercontent.com/ImAubrey/geoip/release/dat/unwelcome-ip.dat)，在规则中写 `ext:unwelcome-ip.dat:unwelcome-ip`。
 
