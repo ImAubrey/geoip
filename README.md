@@ -90,8 +90,6 @@ This project releases various formats of GeoIP files automatically every Thursda
 
 这些分类不写入 `Country*.mmdb`，对应 IP 的国家识别结果不变。
 
-同一类后台中使用域名的部分见 [ImAubrey/v2ray-rules-dat](https://github.com/ImAubrey/v2ray-rules-dat) 的 `geosite:unwelcome-domain`。
-
 只需要这一类数据时，可以单独下载 [unwelcome-ip.dat](https://raw.githubusercontent.com/ImAubrey/geoip/release/dat/unwelcome-ip.dat)，在规则中写 `ext:unwelcome-ip.dat:unwelcome-ip`。
 
 ## 下载地址与使用方法
