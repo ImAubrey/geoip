@@ -30,6 +30,7 @@ This project releases various formats of GeoIP files automatically every Thursda
   - `geoip:tencent-voov`（`GEOIP,TENCENT-VOOV`）
   - `geoip:twitter`（`GEOIP,TWITTER`）
   - `geoip:tor`（`GEOIP,TOR`）
+  - `geoip:unwelcome-ip`（`GEOIP,UNWELCOME-IP`），见[不受欢迎的 IP](#不受欢迎的-ip)
 
 `geoip:apple` 根据 IPinfo Lite 中的 ASN 数据收录 `AS714` 和 `AS6185` 的 IPv4／IPv6 地址段；ASN 归属参考 [Apple 的 PeeringDB 记录](https://www.peeringdb.com/asn/714)。该分类与 `intl-cdn` 可同时命中，范围不涵盖 Apple 使用的所有第三方 CDN。此 fork 的数据请使用 [ImAubrey/geoip Releases](https://github.com/ImAubrey/geoip/releases/latest) 中的 `geoip.dat`，或 [release 分支的独立 apple 数据](https://github.com/ImAubrey/geoip/blob/release/text/apple.txt)。
 
@@ -63,6 +64,24 @@ This project releases various formats of GeoIP files automatically every Thursda
 `geoip:anycast` 使用 [LACeS Anycast Census](https://github.com/ut-dacs/Anycast-Census) 每日更新的 IPv4／IPv6 测量数据，采用项目作者推荐的高置信度条件（任一 Anycast-based 探测位置数大于 3，或任一 latency-based 探测位置数大于 1），并排除标记为部分 Anycast 的 IPv4 网段。收录的地址会从所有两位 ISO 国家／地区代码类别中移除，但仍可同时属于 `cloudflare`、`google` 等服务类别。
 
 `geoip:cloudflare-warp-ingress` 收录 [Cloudflare 官方防火墙文档](https://developers.cloudflare.com/cloudflare-one/team-and-resources/devices/cloudflare-one-client/deployment/firewall/#warp-ingress-ip)公布的 Consumer WARP、WireGuard、MASQUE 和 FedRAMP High 接入端点。`geoip:cloudflare-warp-egress` 根据 Cloudflare 官方 [`local-ip-ranges.csv`](https://api.cloudflare.com/local-ip-ranges.csv) 动态生成，覆盖其 forward-proxy 产品使用的出口地址；该数据包含 WARP／1.1.1.1 出口，但官方没有保证其中只有 WARP。`geoip:cloudflare-warp` 是接入与出口分类的并集。DAT、SRS、MRS 和文本产物保留 `cloudflare-warp-ingress`／`cloudflare-warp-egress` ⊂ `cloudflare-warp` ⊂ `cloudflare` 的重叠关系；MMDB 格式只能为单个地址保存一个类别，因此其中使用总类 `CLOUDFLARE-WARP`。
+
+### 不受欢迎的 IP
+
+`geoip:unwelcome-ip` 收录网页跟踪和广告后台直接使用的服务器 IP。这类后台不走域名，按域名拦截的规则碰不到它们。规则里只引用总分类即可，需要分开处理时用次分类：
+
+| 分类 | 内容 |
+| --- | --- |
+| `geoip:unwelcome-ip` | 下面各项的合集 |
+| `geoip:unwelcome-ip-tracker` | 访客行为统计的上报服务器 |
+| `geoip:unwelcome-ip-ads` | 广告投放接口服务器 |
+
+列表来自一组中文成人内容站点共用的后台。站点把服务器列表加密后写在网页里，解密密钥在同一页面加载的脚本中。[`scripts/build_unwelcome_ip.py`](scripts/build_unwelcome_ip.py) 下载 [`sources.txt`](custom/unwelcome-ip/sources.txt) 中的页面并解出列表，固定入口不足两个可用时改用 urlscan 的公开记录寻找其他站点。[工作流](.github/workflows/unwelcome-ip.yml)每 6 小时运行一次，列表有变化才提交，并启动一次完整构建。
+
+地址要同时满足两个条件才会收录：至少两个站点都列出它，并且它在 Amazon 公布的 EC2 网段内。读取失败、出现网段外的地址或数量异常时，任务报错并保留上一次的列表。后台停用的地址会在下一次更新时移除。
+
+这些分类不写入 `Country*.mmdb`，对应 IP 的国家识别结果不变。
+
+只需要这一类数据时，可以单独下载 [unwelcome-ip.dat](https://raw.githubusercontent.com/ImAubrey/geoip/release/dat/unwelcome-ip.dat)，在规则中写 `ext:unwelcome-ip.dat:unwelcome-ip`。
 
 ## 下载地址与使用方法
 

@@ -231,6 +231,38 @@
       }
     },
     {
+      "type": "text",
+      "action": "add",
+      "args": {
+        "name": "unwelcome-ip-tracker",
+        "uri": "./custom/unwelcome-ip/tracker.txt"
+      }
+    },
+    {
+      "type": "text",
+      "action": "add",
+      "args": {
+        "name": "unwelcome-ip",
+        "uri": "./custom/unwelcome-ip/tracker.txt"
+      }
+    },
+    {
+      "type": "text",
+      "action": "add",
+      "args": {
+        "name": "unwelcome-ip-ads",
+        "uri": "./custom/unwelcome-ip/ads.txt"
+      }
+    },
+    {
+      "type": "text",
+      "action": "add",
+      "args": {
+        "name": "unwelcome-ip",
+        "uri": "./custom/unwelcome-ip/ads.txt"
+      }
+    },
+    {
       "type": "json",
       "action": "add",
       "args": {
@@ -590,6 +622,11 @@
         "outputDir": "./output",
         "outputName": "Country.mmdb",
         "sourceMMDBURI": "./ipinfo/ipinfo_lite.mmdb",
+        "excludedList": [
+          "unwelcome-ip",
+          "unwelcome-ip-ads",
+          "unwelcome-ip-tracker"
+        ],
         "overwriteList": [
           "cn",
           "anycast",
@@ -619,6 +656,11 @@
       "args": {
         "outputDir": "./output",
         "outputName": "Country-maxmind.mmdb",
+        "excludedList": [
+          "unwelcome-ip",
+          "unwelcome-ip-ads",
+          "unwelcome-ip-tracker"
+        ],
         "overwriteList": [
           "cn",
           "anycast",
@@ -668,7 +710,10 @@
           "tencent",
           "tencent-voov",
           "twitter",
-          "tor"
+          "tor",
+          "unwelcome-ip",
+          "unwelcome-ip-ads",
+          "unwelcome-ip-tracker"
         ]
       }
     },

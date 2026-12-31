@@ -1,0 +1,48 @@
+name: Refresh unwelcome IP lists
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "37 */6 * * *"
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: unwelcome-ip
+  cancel-in-progress: false
+jobs:
+  refresh:
+    name: Refresh
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout codebase
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Test and run the refresh script
+        run: |
+          python -m pip install --disable-pip-version-check cryptography==43.0.0
+          python -B -m unittest discover -s scripts -p 'test_build_unwelcome_ip.py'
+          python -B scripts/build_unwelcome_ip.py
+
+      - name: Commit changed lists and start the build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add -- custom/unwelcome-ip/tracker.txt custom/unwelcome-ip/ads.txt
+          if git diff --cached --quiet; then
+            echo "No change"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Refresh unwelcome IP lists"
+          git pull --rebase origin master
+          git push origin HEAD:master
+          # A push made with GITHUB_TOKEN does not start other workflows.
+          gh workflow run build.yml --ref master

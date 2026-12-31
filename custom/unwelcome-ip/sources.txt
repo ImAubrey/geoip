@@ -1,0 +1,5 @@
+# Fixed entry addresses of the sites that embed the server list, one per line.
+# At least two must answer; otherwise the script looks for more through urlscan.
+https://heiliao.com/
+https://51cg1.com/
+https://911bl.com/
